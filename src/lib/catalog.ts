@@ -45,7 +45,7 @@ export async function getCategories() {
       description: categories.description,
       image: categories.image,
       count: sql<number>`count(${products.id})::int`,
-      fallbackImage: sql<string | null>`(array_agg(${products.images}->>0 order by ${products.featured} desc, ${products.id}))[1]`,
+      fallbackImage: sql<string | null>`(array_agg(${products.images}->>0 order by ${products.featured} desc, ${products.id}) filter (where ${products.images}->>0 is not null))[1]`,
     })
     .from(categories)
     .leftJoin(products, and(eq(products.categoryId, categories.id), eq(products.active, true)))
