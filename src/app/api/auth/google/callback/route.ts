@@ -4,7 +4,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { nanoid } from "nanoid";
 import { getDb, schema } from "@/db";
 import { isAdminEmail, normalizeEmail } from "@/lib/auth";
-import { SESSION_COOKIE, issueSessionToken, sessionCookieOptions, verifyToken } from "@/lib/auth/session";
+import { SESSION_COOKIE, issueSessionToken, sessionCookieFor, verifyToken } from "@/lib/auth/session";
 import { siteUrl } from "@/lib/config";
 
 const googleJwks = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
@@ -52,9 +52,12 @@ export async function GET(req: NextRequest) {
   if (!user) {
     [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
     if (user) {
+      // Sign-up never verifies email, so a password on this account may have been set by
+      // someone who registered with this address first. Google has now proven who owns it:
+      // drop that password and sign out every other session (the owner can set a new one).
       [user] = await db
         .update(schema.users)
-        .set({ googleId: claims.sub })
+        .set({ googleId: claims.sub, ...(user.passwordHash ? { passwordHash: null, sessionVersion: user.sessionVersion + 1 } : {}) })
         .where(eq(schema.users.id, user.id))
         .returning();
     } else {
@@ -66,7 +69,11 @@ export async function GET(req: NextRequest) {
   }
   // Google has verified the address, so owner emails listed in ADMIN_EMAILS are promoted here.
   if (user.role !== "admin" && isAdminEmail(email)) {
-    [user] = await db.update(schema.users).set({ role: "admin" }).where(eq(schema.users.id, user.id)).returning();
+    [user] = await db
+      .update(schema.users)
+      .set({ role: "admin", sessionVersion: user.sessionVersion + 1 })
+      .where(eq(schema.users.id, user.id))
+      .returning();
   }
 
   const dest = user.role === "admin" && state.next === "/account" ? "/admin" : state.next;
@@ -74,7 +81,7 @@ export async function GET(req: NextRequest) {
   res.cookies.set(
     SESSION_COOKIE,
     await issueSessionToken({ uid: user.id, role: user.role, v: user.sessionVersion }),
-    sessionCookieOptions,
+    sessionCookieFor(user.role),
   );
   res.cookies.delete({ name: "rm_oauth", path: "/api/auth/google" });
   return res;

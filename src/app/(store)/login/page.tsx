@@ -1,3 +1,4 @@
+import { safePath } from "@/lib/safe-path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,7 +9,7 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false } }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; mode?: string }> }) {
   const sp = await searchParams;
-  const next = sp.next?.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "/account";
+  const next = safePath(sp.next);
   const user = await getCurrentUser();
   if (user) redirect(user.role === "admin" && next === "/account" ? "/admin" : next);
   const google = Boolean(process.env.GOOGLE_CLIENT_ID);

@@ -235,3 +235,10 @@ export type OrderItem = typeof orderItems.$inferSelect;
 export type Coupon = typeof coupons.$inferSelect;
 export type Address = typeof addresses.$inferSelect;
 export type BankCredit = typeof bankCredits.$inferSelect;
+
+/** Fixed-window counters for login / signup / checkout throttling, shared by every server instance. */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});

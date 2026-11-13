@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { money, formatDate } from "@/lib/format";
@@ -7,6 +8,7 @@ import { CouponForm, CouponToggle } from "@/components/admin/forms";
 export const metadata = { title: "Coupons" };
 
 export default async function AdminCoupons() {
+  await requireAdmin(); // pages must check on their own: layouts are skipped on client navigation
   const db = await getDb();
   const coupons = await db.select().from(schema.coupons).orderBy(desc(schema.coupons.createdAt));
   return (

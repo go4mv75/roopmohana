@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 
 export const SESSION_COOKIE = "rm_session";
-const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+const MAX_AGE = 60 * 60 * 24 * 30; // 30 days for customers
+const ADMIN_MAX_AGE = 60 * 60 * 24 * 7; // the owner signs in again weekly
 
 export type SessionPayload = { uid: string; role: "customer" | "admin"; v: number };
 
@@ -43,10 +44,14 @@ export const sessionCookieOptions = {
   maxAge: MAX_AGE,
 };
 
-export const issueSessionToken = (payload: SessionPayload) => signToken(payload, MAX_AGE);
+const maxAgeFor = (role: SessionPayload["role"]) => (role === "admin" ? ADMIN_MAX_AGE : MAX_AGE);
+
+export const issueSessionToken = (payload: SessionPayload) => signToken(payload, maxAgeFor(payload.role));
+
+export const sessionCookieFor = (role: SessionPayload["role"]) => ({ ...sessionCookieOptions, maxAge: maxAgeFor(role) });
 
 export async function createSession(payload: SessionPayload) {
-  (await cookies()).set(SESSION_COOKIE, await issueSessionToken(payload), sessionCookieOptions);
+  (await cookies()).set(SESSION_COOKIE, await issueSessionToken(payload), sessionCookieFor(payload.role));
 }
 
 export async function readSession(): Promise<SessionPayload | null> {

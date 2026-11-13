@@ -1,5 +1,6 @@
 import { CartProvider } from "@/components/store/cart-store";
 import { CartDrawer } from "@/components/store/cart-drawer";
+import { ImageGuard } from "@/components/store/image-guard";
 import { Header } from "@/components/store/header";
 import { Footer } from "@/components/store/footer";
 import { getCategories } from "@/lib/catalog";
@@ -22,6 +23,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <main>{children}</main>
       <Footer categories={nav} />
       <CartDrawer freeShippingAbove={shipping.freeAbove} />
+      <ImageGuard />
     </CartProvider>
   );
 }

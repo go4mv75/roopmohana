@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import type { PaymentMethod } from "@/db/schema";
@@ -17,6 +17,8 @@ const cartSchema = z
 
 export async function getQuote(cart: CartInput, couponCode: string | null, method: PaymentMethod): Promise<Quote> {
   const user = await getCurrentUser();
+  // Only coupon lookups are worth throttling (stops brute-forcing codes); plain cart quotes stay unlimited.
+  if (couponCode && !(await rateLimit("coupon", 40, 10 * 60 * 1000))) couponCode = null;
   const parsed = cartSchema.safeParse(cart);
   return quoteCart(parsed.success ? parsed.data : [], { couponCode, userId: user?.id, method });
 }
@@ -58,6 +60,12 @@ export async function placeOrder(input: {
   if (!address.success) return { error: address.error.issues[0].message };
 
   const db = await getDb();
+  // Unpaid orders reserve a unique UPI amount; cap them so nobody can hog those slots.
+  const pending = await db.$count(
+    schema.orders,
+    and(eq(schema.orders.userId, user.id), eq(schema.orders.status, "pending_payment"), gte(schema.orders.createdAt, new Date(Date.now() - 48 * 3600_000))),
+  );
+  if (pending >= 5) return { error: "You have several unpaid orders. Complete or wait for one to expire before placing another." };
   if (input.saveAddress) {
     const a = address.data;
     const existing = await db

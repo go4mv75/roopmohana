@@ -8,6 +8,7 @@ import { payments } from "@/lib/config";
 import { getOwnedOrder } from "@/lib/order-access";
 import { addOrderEvent, markOrderPaid, markPaymentFailed } from "@/lib/orders";
 import { matchSubmittedUtr } from "@/lib/payments/bank-sms";
+import { rateLimit } from "@/lib/rate-limit";
 
 type State = { error?: string; ok?: string } | undefined;
 
@@ -20,6 +21,7 @@ export async function submitUtr(orderId: string, _: State, form: FormData): Prom
   const order = await getOwnedOrder(orderId);
   if (!order || order.paymentMethod !== "upi_direct") return { error: "Order not found." };
   if (order.paymentStatus === "paid") return { ok: "Payment already confirmed." };
+  if (!(await rateLimit("utr", 10, 60 * 60 * 1000))) return { error: "Too many attempts. Please wait and try again." };
   // Apps label it differently (UTR, UPI Ref No, UPI transaction ID); it's usually 12 digits,
   // but accept other reference formats too since the owner matches it by hand.
   const utr = String(form.get("utr") ?? "").replace(/[\s-]/g, "");

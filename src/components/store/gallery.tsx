@@ -43,6 +43,14 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
           className="object-cover transition-transform duration-300"
           style={zoom ? { transform: "scale(1.8)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
         />
+        {/* Transparent shield (long-press / right-click hit this, not the photo) and a watermark that survives screenshots */}
+        <div data-protected aria-hidden className="absolute inset-0 z-[1]" />
+        <span
+          aria-hidden
+          className="absolute z-[2] right-3 bottom-3 select-none pointer-events-none text-[10px] sm:text-[11px] tracking-[0.3em] uppercase text-ink/35 mix-blend-multiply"
+        >
+          Roop ✦ Mohana
+        </span>
       </div>
     </div>
   );

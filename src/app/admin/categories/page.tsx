@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { getCategories } from "@/lib/catalog";
 import { getDb, schema } from "@/db";
 import { PageHeader, Panel } from "@/components/admin/ui";
@@ -6,6 +7,7 @@ import { CategoryRow, NewCategoryForm } from "@/components/admin/forms";
 export const metadata = { title: "Categories" };
 
 export default async function AdminCategories() {
+  await requireAdmin(); // pages must check on their own: layouts are skipped on client navigation
   const db = await getDb();
   const [withCounts, all] = await Promise.all([getCategories(), db.select().from(schema.categories)]);
   const rows = all

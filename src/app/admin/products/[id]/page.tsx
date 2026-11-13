@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
@@ -9,6 +10,7 @@ import { ProductEditor } from "@/components/admin/product-editor";
 export const metadata = { title: "Edit product" };
 
 export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
+  await requireAdmin(); // pages must check on their own: layouts are skipped on client navigation
   const { id } = await params;
   const { saved } = await searchParams;
   const db = await getDb();

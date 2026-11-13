@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -9,6 +10,7 @@ export const metadata = { title: "Orders" };
 const PAGE = 30;
 
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; page?: string; verify?: string }> }) {
+  await requireAdmin(); // pages must check on their own: layouts are skipped on client navigation
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const { orders } = schema;

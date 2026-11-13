@@ -51,6 +51,12 @@
   textarea {
     font: inherit;
   }
+  /* No dragging pictures out, no iOS long-press "Save to Photos" sheet */
+  img {
+    -webkit-user-drag: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
 }
 
 @layer components {

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { formatDateTime } from "@/lib/format";
@@ -7,6 +8,7 @@ import { EnquiryStatus } from "@/components/admin/forms";
 export const metadata = { title: "Enquiries" };
 
 export default async function AdminEnquiries() {
+  await requireAdmin(); // pages must check on their own: layouts are skipped on client navigation
   const db = await getDb();
   const rows = await db.select().from(schema.enquiries).orderBy(desc(schema.enquiries.createdAt)).limit(200);
   return (

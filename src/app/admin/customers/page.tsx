@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { desc, eq, ilike, or, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { money, formatDate } from "@/lib/format";
@@ -6,6 +7,7 @@ import { PageHeader, Panel, Table } from "@/components/admin/ui";
 export const metadata = { title: "Customers" };
 
 export default async function AdminCustomers({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  await requireAdmin(); // pages must check on their own: layouts are skipped on client navigation
   const { q } = await searchParams;
   const { users, orders } = schema;
   const db = await getDb();

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,6 +12,7 @@ import { saveAdminNotes } from "../../actions";
 export const metadata = { title: "Order" };
 
 export default async function AdminOrder({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin(); // pages must check on their own: layouts are skipped on client navigation
   const { id } = await params;
   const data = await getOrderWithItems(id);
   if (!data) notFound();

@@ -2,13 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import { signToken } from "@/lib/auth/session";
 import { siteUrl } from "@/lib/config";
+import { safePath } from "@/lib/safe-path";
 
 export async function GET(req: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) return NextResponse.redirect(new URL("/login?error=google", req.url));
 
-  const nextParam = req.nextUrl.searchParams.get("next") ?? "/account";
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/account";
+  const next = safePath(req.nextUrl.searchParams.get("next"));
   const nonce = randomBytes(16).toString("hex");
   const state = await signToken({ nonce, next }, "10m");
 

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { AlertTriangle, ArrowRight } from "lucide-react";
@@ -10,6 +11,7 @@ import { payments } from "@/lib/config";
 const { orders, products, enquiries } = schema;
 
 export default async function AdminHome() {
+  await requireAdmin(); // pages must check on their own: layouts are skipped on client navigation
   const db = await getDb();
   const now = new Date();
   // Midnight in India (UTC+5:30), expressed as a UTC instant.

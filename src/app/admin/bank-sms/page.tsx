@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -8,6 +9,7 @@ import { PageHeader, Panel, StatusBadge, Table } from "@/components/admin/ui";
 export const metadata = { title: "Bank SMS" };
 
 export default async function BankSmsPage() {
+  await requireAdmin(); // pages must check on their own: layouts are skipped on client navigation
   const db = await getDb();
   const rows = await db
     .select({ c: schema.bankCredits, orderNumber: schema.orders.number })
