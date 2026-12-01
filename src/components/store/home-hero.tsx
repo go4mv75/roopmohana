@@ -37,7 +37,7 @@ const DUST = Array.from({ length: 46 }, (_, i) => {
     return v - Math.floor(v);
   };
   const f = (v: number) => Math.round(v * 10) / 10; // fixed precision keeps server and client markup identical
-  return { x: f(r(1) * 100), y: f(r(2) * 100), s: f(1 + r(3) * 2.2), delay: f(r(4) * 6), dur: f(3 + r(5) * 4) };
+  return { x: f(r(1) * 100), y: f(r(2) * 100), s: f(1 + r(3) * 2.2) };
 });
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -85,9 +85,13 @@ export function HomeHero({ categories }: { categories: HeroCategory[] }) {
     let desktop = true;
     let raf = 0;
     let visible = true;
+    let heroTop = 0; // hero's document offset
+    let travel = 1; // scroll distance over which the hero plays
 
     const measure = () => {
       desktop = window.matchMedia("(min-width: 1024px)").matches;
+      heroTop = el.getBoundingClientRect().top + window.scrollY;
+      travel = Math.max(1, el.offsetHeight - stage.offsetHeight);
       const s = stage.getBoundingClientRect();
       for (const pc of pieces) pc.cx = (pc.node.offsetLeft / Math.max(1, s.width)) * 100;
       const w = arch.offsetWidth;
@@ -109,9 +113,7 @@ export function HomeHero({ categories }: { categories: HeroCategory[] }) {
     };
 
     const read = () => {
-      const r = el.getBoundingClientRect();
-      const travel = el.offsetHeight - stage.offsetHeight;
-      target = clamp(-r.top / Math.max(1, travel));
+      target = clamp((window.scrollY - heroTop) / travel);
     };
 
     const render = () => {
@@ -141,8 +143,8 @@ export function HomeHero({ categories }: { categories: HeroCategory[] }) {
       // Craft list — one step lights up at a time
       const step = range(p, 0.33, 0.58) * CRAFTS.length;
       crafts.forEach((n, i) => {
-        const on = Math.floor(Math.min(step, CRAFTS.length - 0.001)) === i;
-        n.dataset.on = on ? "1" : "0";
+        const on = Math.floor(Math.min(step, CRAFTS.length - 0.001)) === i ? "1" : "0";
+        if (n.dataset.on !== on) n.dataset.on = on;
       });
       craftBar.style.transform = `scaleY(${range(p, 0.33, 0.58)})`;
 
@@ -178,29 +180,44 @@ export function HomeHero({ categories }: { categories: HeroCategory[] }) {
       });
     };
 
+    // Touch scrolling already has momentum, so it needs only a light touch of smoothing;
+    // a mouse wheel moves in steps and gets a little more.
+    const smooth = window.matchMedia("(pointer: coarse)").matches ? 0.38 : 0.2;
     let last = performance.now();
     const loop = (now: number) => {
       // Frame-rate independent smoothing: same feel at 60, 120 or a throttled 10 fps.
       const dt = Math.min(1000, now - last);
       last = now;
-      const k = 1 - Math.pow(1 - 0.14, dt / 16.7);
+      const k = 1 - Math.pow(1 - smooth, dt / 16.7);
       const dp = target - p;
-      p += Math.abs(dp) < 0.0005 ? dp : dp * k;
-      const km = 1 - Math.pow(1 - 0.06, dt / 16.7);
-      mx += (tmx - mx) * km;
-      my += (tmy - my) * km;
+      p += Math.abs(dp) < 0.0003 ? dp : dp * k;
+      const km = 1 - Math.pow(1 - 0.08, dt / 16.7);
+      mx += Math.abs(tmx - mx) < 0.002 ? tmx - mx : (tmx - mx) * km;
+      my += Math.abs(tmy - my) < 0.002 ? tmy - my : (tmy - my) * km;
       render();
-      raf = visible ? requestAnimationFrame(loop) : 0;
+      const settled = p === target && mx === tmx && my === tmy;
+      raf = visible && !settled ? requestAnimationFrame(loop) : 0;
+    };
+    const wake = () => {
+      if (raf || !visible) return;
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    };
+    const onScroll = () => {
+      read();
+      wake();
     };
 
     const onPointer = (e: PointerEvent) => {
       if (!desktop || reduce || e.pointerType !== "mouse") return;
       tmx = (e.clientX / window.innerWidth) * 2 - 1;
       tmy = (e.clientY / window.innerHeight) * 2 - 1;
+      wake();
     };
     const onResize = () => {
       measure();
       read();
+      wake();
     };
 
     measure();
@@ -209,21 +226,27 @@ export function HomeHero({ categories }: { categories: HeroCategory[] }) {
     render();
     el.dataset.live = "";
 
+    // Off screen: stop the loop and pause every ambient CSS animation inside the hero.
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible && !raf) {
-        last = performance.now();
-        raf = requestAnimationFrame(loop);
+      el.toggleAttribute("data-paused", !visible);
+      if (visible) {
+        read();
+        wake();
       }
     });
     io.observe(el);
-    window.addEventListener("scroll", read, { passive: true });
+    // Fonts and images can shift the layout after hydration; re-measure once they settle.
+    const ro = new ResizeObserver(onResize);
+    ro.observe(el);
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointer, { passive: true });
     return () => {
       io.disconnect();
+      ro.disconnect();
       cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", read);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
     };
@@ -240,12 +263,12 @@ export function HomeHero({ categories }: { categories: HeroCategory[] }) {
           <div className="aurora-blob aurora-a" />
           <div className="aurora-blob aurora-b" />
           <div className="aurora-blob aurora-c" />
-          {DUST.map((d, i) => (
-            <span
-              key={i}
-              className="dust"
-              style={{ left: `${d.x}%`, top: `${d.y}%`, width: d.s, height: d.s, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s` }}
-            />
+          {[0, 1, 2].map((g) => (
+            <div key={g} className={`dust-group dust-group-${g}`}>
+              {DUST.filter((_, i) => i % 3 === g).map((d, i) => (
+                <span key={i} className="dust" style={{ left: `${d.x}%`, top: `${d.y}%`, width: d.s, height: d.s }} />
+              ))}
+            </div>
           ))}
         </div>
 
@@ -455,7 +478,7 @@ function Jhumka({ side }: { side: "left" | "right" }) {
             height={478}
             priority
             sizes="20vh"
-            className={`absolute top-0 h-full w-[200%] max-w-none ${side === "left" ? "left-0" : "right-0"} mix-blend-multiply`}
+            className={`absolute top-0 h-full w-[200%] max-w-none ${side === "left" ? "left-0" : "right-0"}`}
           />
         </div>
       </div>

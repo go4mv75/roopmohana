@@ -158,7 +158,15 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: shimmer 8s linear infinite;
+  /* A background-position sweep repaints every frame, so it runs a few passes after load and then
+     rests. -200%, 0 and 200% render identically (the tile repeats), so it stops without a jump. */
+  animation: shimmer 8s linear 3;
+  /* Its own small layer: the shimmer repaints only this word, not the whole headline block. */
+  display: inline-block;
+  will-change: transform;
+}
+[inert] .silver-text {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -198,16 +206,22 @@
   }
 }
 .rm-glint {
-  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 18px rgba(233, 201, 194, 0.12));
+  filter: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.42));
 }
-[data-arch] {
+[data-arch],
+[data-arch-inner] {
   will-change: transform;
+}
+/* Pause every ambient loop while the hero is scrolled out of view. */
+.rm-hero[data-paused] *,
+.rm-hero[data-paused] *::before,
+.rm-hero[data-paused] *::after {
+  animation-play-state: paused !important;
 }
 
 .aurora-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(70px);
   will-change: transform;
 }
 .aurora-a {
@@ -215,7 +229,7 @@
   height: 46vmax;
   left: 34%;
   top: -12%;
-  background: radial-gradient(closest-side, rgba(176, 52, 72, 0.55), transparent);
+  background: radial-gradient(closest-side, rgba(176, 52, 72, 0.5), rgba(176, 52, 72, 0.22) 45%, rgba(176, 52, 72, 0.06) 75%, transparent);
   animation: aurora 18s ease-in-out infinite alternate;
 }
 .aurora-b {
@@ -223,7 +237,7 @@
   height: 40vmax;
   left: -12%;
   bottom: -18%;
-  background: radial-gradient(closest-side, rgba(168, 132, 79, 0.32), transparent);
+  background: radial-gradient(closest-side, rgba(168, 132, 79, 0.3), rgba(168, 132, 79, 0.13) 45%, rgba(168, 132, 79, 0.04) 75%, transparent);
   animation: aurora 22s ease-in-out -6s infinite alternate-reverse;
 }
 .aurora-c {
@@ -231,7 +245,7 @@
   height: 36vmax;
   right: -8%;
   top: 30%;
-  background: radial-gradient(closest-side, rgba(214, 222, 236, 0.16), transparent);
+  background: radial-gradient(closest-side, rgba(214, 222, 236, 0.15), rgba(214, 222, 236, 0.06) 45%, transparent);
   animation: aurora 26s ease-in-out -11s infinite alternate;
 }
 @keyframes aurora {
@@ -245,22 +259,33 @@
     transform: translate3d(-4vw, 8vh, 0) scale(0.92);
   }
 }
+/* Dust twinkles in three groups (three layers) rather than 46 separately animated dots. */
+.dust-group {
+  position: absolute;
+  inset: 0;
+  animation: twinkle 4.6s ease-in-out infinite;
+}
+.dust-group-1 {
+  animation-duration: 5.8s;
+  animation-delay: -2.1s;
+}
+.dust-group-2 {
+  animation-duration: 3.9s;
+  animation-delay: -3.4s;
+}
 .dust {
   position: absolute;
   border-radius: 9999px;
   background: #f2e6e3;
   box-shadow: 0 0 6px rgba(242, 230, 227, 0.8);
-  animation: twinkle 4s ease-in-out infinite;
 }
 @keyframes twinkle {
   0%,
   100% {
-    opacity: 0.08;
-    transform: scale(0.6);
+    opacity: 0.12;
   }
   50% {
     opacity: 0.85;
-    transform: scale(1);
   }
 }
 
@@ -312,6 +337,7 @@
 }
 
 .rm-craft {
+  contain: layout;
   opacity: 0.38;
   transition: opacity 0.5s var(--ease-soft);
 }
@@ -370,6 +396,39 @@
   }
 }
 
+/* Route loading state */
+.rm-skel {
+  background: var(--color-sand);
+  animation: skel 1.4s ease-in-out infinite alternate;
+}
+@keyframes skel {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.rm-loadbar {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-sindoor);
+  transform-origin: left;
+  animation: loadbar 2.4s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+@keyframes loadbar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.85);
+  }
+}
+
 /* Reveal on scroll (only hides things that start below the fold) */
 [data-reveal="hidden"] {
   opacity: 0;
@@ -385,7 +444,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .aurora-blob,
-  .dust,
+  .dust-group,
+  .rm-skel,
+  .rm-loadbar,
   .rm-bob,
   .rm-swing,
   .rm-cue-line,

@@ -39,7 +39,7 @@ export function Header({ categories, signedIn, isAdmin }: { categories: NavCateg
     <>
       <header
         className={`sticky top-0 z-50 transition-[background,box-shadow,border-color] duration-300 border-b ${
-          scrolled ? "bg-paper/90 backdrop-blur-md border-line shadow-[0_1px_0_rgba(0,0,0,0.02)]" : "bg-paper border-transparent"
+          scrolled ? "bg-paper/[0.97] border-line shadow-[0_1px_0_rgba(0,0,0,0.02)]" : "bg-paper border-transparent"
         }`}
       >
         <div className="container-x grid grid-cols-[1fr_auto_1fr] items-center h-16 lg:h-20">

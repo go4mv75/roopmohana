@@ -1,5 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, gte, ilike, inArray, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { getDb, schema } from "@/db";
 
 const { products, categories } = schema;
@@ -35,7 +37,7 @@ const toCard = ({ images, stock, ...rest }: CardRow): ProductCard => ({
   inStock: stock > 0,
 });
 
-export async function getCategories() {
+async function getCategoriesQuery() {
   const db = await getDb();
   const rows = await db
     .select({
@@ -54,7 +56,7 @@ export async function getCategories() {
   return rows.map(({ fallbackImage, ...c }) => ({ ...c, image: c.image ?? fallbackImage }));
 }
 
-export async function getCategory(slug: string) {
+async function getCategoryQuery(slug: string) {
   const db = await getDb();
   const [row] = await db.select().from(categories).where(eq(categories.slug, slug));
   return row ?? null;
@@ -62,7 +64,7 @@ export async function getCategory(slug: string) {
 
 export type SortKey = "featured" | "newest" | "price-asc" | "price-desc";
 
-export async function listProducts(opts: {
+async function listProductsQuery(opts: {
   category?: string;
   q?: string;
   sort?: SortKey;
@@ -110,7 +112,7 @@ export async function listProducts(opts: {
   return { items: rows.map(toCard), total };
 }
 
-export async function getFeatured(limit = 8) {
+async function getFeaturedQuery(limit = 8) {
   const db = await getDb();
   const rows = await db
     .select(cardColumns)
@@ -122,7 +124,7 @@ export async function getFeatured(limit = 8) {
   return rows.map(toCard);
 }
 
-export async function getNewArrivals(limit = 8) {
+async function getNewArrivalsQuery(limit = 8) {
   const db = await getDb();
   const rows = await db
     .select(cardColumns)
@@ -134,7 +136,7 @@ export async function getNewArrivals(limit = 8) {
   return rows.map(toCard);
 }
 
-export async function getProduct(slug: string) {
+async function getProductQuery(slug: string) {
   const db = await getDb();
   const [row] = await db
     .select({ product: products, category: categories })
@@ -172,3 +174,20 @@ export async function getCardsByIds(ids: number[]) {
     .where(and(eq(products.active, true), inArray(products.id, ids)));
   return rows.map(toCard);
 }
+
+/**
+ * Public catalogue reads are cached for a couple of minutes (and dropped at once
+ * when the admin changes a product or category, via updateTag("catalog")).
+ * Pages then render without waiting on the database for every visitor.
+ * Stock shown on cards may lag by up to that long; checkout always re-checks it.
+ */
+export const CATALOG_TAG = "catalog";
+const cached = <A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string) =>
+  cache(unstable_cache(fn, ["catalog", key], { tags: [CATALOG_TAG], revalidate: 120 }));
+
+export const getCategories = cached(getCategoriesQuery, "categories");
+export const getCategory = cached(getCategoryQuery, "category");
+export const listProducts = cached(listProductsQuery, "list");
+export const getFeatured = cached(getFeaturedQuery, "featured");
+export const getNewArrivals = cached(getNewArrivalsQuery, "new");
+export const getProduct = cached(getProductQuery, "product");

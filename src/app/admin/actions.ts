@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { CATALOG_TAG } from "@/lib/catalog";
 import { redirect } from "next/navigation";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -169,6 +170,7 @@ export async function saveProduct(id: number | null, _: State, form: FormData): 
     id = row.id;
   }
   revalidatePath("/", "layout");
+  updateTag(CATALOG_TAG);
   redirect(`/admin/products/${id}?saved=1`);
 }
 
@@ -179,7 +181,8 @@ export async function toggleProduct(id: number, field: "active" | "featured") {
     .update(schema.products)
     .set({ [field]: sql`not ${schema.products[field]}` })
     .where(eq(schema.products.id, id));
-  revalidatePath("/admin/products");
+  revalidatePath("/", "layout");
+  updateTag(CATALOG_TAG);
 }
 
 export async function deleteProduct(id: number) {
@@ -188,6 +191,7 @@ export async function deleteProduct(id: number) {
   // Order history keeps its own copy of the name/price, so deleting is safe.
   await db.delete(schema.products).where(eq(schema.products.id, id));
   revalidatePath("/", "layout");
+  updateTag(CATALOG_TAG);
   redirect("/admin/products");
 }
 
@@ -213,6 +217,7 @@ export async function saveCategory(_: State, form: FormData): Promise<State> {
     return { error: `The URL “${slug}” is already used by another category.` };
   }
   revalidatePath("/", "layout");
+  updateTag(CATALOG_TAG);
   return { ok: id ? "Category saved." : "Category added." };
 }
 
@@ -221,6 +226,7 @@ export async function deleteCategory(id: number) {
   const db = await getDb();
   await db.delete(schema.categories).where(eq(schema.categories.id, id));
   revalidatePath("/", "layout");
+  updateTag(CATALOG_TAG);
 }
 
 /* ───────────── Coupons ───────────── */

@@ -15,7 +15,8 @@ const IMAGE_PATH = /^\/(products|cutouts|uploads)\/|^\/_next\/image/;
 const BULK_TOOLS = /\b(wget|curl|httrack|python-requests|python-urllib|aiohttp|scrapy|go-http-client|libwww|java\/|okhttp|axios|node-fetch|headlesschrome|phantomjs|webcopier|offline explorer|sitesucker|teleport)\b/i;
 
 function allowedHosts(req: NextRequest) {
-  const hosts = new Set([req.nextUrl.host]);
+  // The page's own host, however it was reached (Next normalises 127.0.0.1 to localhost in nextUrl).
+  const hosts = new Set([req.nextUrl.host, req.headers.get("host") ?? "", req.headers.get("x-forwarded-host") ?? ""]);
   for (const u of [process.env.SITE_URL, process.env.NEXT_PUBLIC_SITE_URL, "https://roopmohana.com", "https://www.roopmohana.com"]) {
     try {
       if (u) hosts.add(new URL(u).host);
