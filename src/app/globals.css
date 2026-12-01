@@ -16,6 +16,8 @@
   --color-silver: #a9abae;
   --color-success: #2f6b4f;
   --color-warning: #9a6a12;
+  /* The lit window a product photo sits in. Photos are shot on white and blend onto this. */
+  --color-well: #ece4d7;
 
   --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
@@ -23,6 +25,94 @@
 
   --radius-arch: 999px 999px 0 0;
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+/* ───────────── Themes ─────────────
+   The tokens above are the light theme. Dark follows the device unless the visitor picked one
+   (data-theme on <html>, set before paint by the script in the root layout).
+   .theme-light pins a region to the light palette: bands designed as dark-on-dark (footer,
+   editorial strip) and the homepage hero, a fixed night scene. Inside the hero, .rm-themed
+   marks the parts that do follow the theme (the "step inside" page). */
+.theme-light,
+.rm-hero {
+  --color-ivory: #f6f1e9;
+  --color-paper: #fbf8f3;
+  --color-sand: #ece4d7;
+  --color-line: #e2d8c9;
+  --color-ink: #1d1a1f;
+  --color-ink-soft: #3a343d;
+  --color-muted: #6e6672;
+  --color-sindoor: #7a1f2b;
+  --color-sindoor-deep: #4f121b;
+  --color-sindoor-soft: #f3e3e0;
+  --color-night: #2a0a11;
+  --color-gold: #a8844f;
+  --color-silver: #a9abae;
+  --color-success: #2f6b4f;
+  --color-warning: #9a6a12;
+  --color-well: #ece4d7;
+  color-scheme: light;
+}
+:root[data-theme="dark"],
+:root[data-theme="dark"] .rm-hero .rm-themed {
+  /* Night counter: maroon-black velvet, the silver does the shining. */
+  --color-ivory: #1a0f12;
+  --color-paper: #120a0c;
+  --color-sand: #24161a;
+  --color-line: #3a272c;
+  --color-ink: #f2eae3;
+  --color-ink-soft: #d9cdc6;
+  --color-muted: #ab9ca0;
+  --color-sindoor: #e3949c;
+  --color-sindoor-deep: #f0b3b9;
+  --color-sindoor-soft: #3b1a20;
+  --color-night: #1d080d;
+  --color-gold: #d2b27c;
+  --color-silver: #c6c8cb;
+  --color-success: #79c7a0;
+  --color-warning: #e0ad55;
+  /* Display windows stay lit on the dark counter, a touch dimmer than daylight. */
+  --color-well: #e6ddd0;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]),
+  :root:not([data-theme="light"]) .rm-hero .rm-themed {
+  /* Night counter: maroon-black velvet, the silver does the shining. */
+  --color-ivory: #1a0f12;
+  --color-paper: #120a0c;
+  --color-sand: #24161a;
+  --color-line: #3a272c;
+  --color-ink: #f2eae3;
+  --color-ink-soft: #d9cdc6;
+  --color-muted: #ab9ca0;
+  --color-sindoor: #e3949c;
+  --color-sindoor-deep: #f0b3b9;
+  --color-sindoor-soft: #3b1a20;
+  --color-night: #1d080d;
+  --color-gold: #d2b27c;
+  --color-silver: #c6c8cb;
+  --color-success: #79c7a0;
+  --color-warning: #e0ad55;
+  /* Display windows stay lit on the dark counter, a touch dimmer than daylight. */
+  --color-well: #e6ddd0;
+  color-scheme: dark;
+  }
+}
+
+/* Theme toggle shows the icon for the theme you would switch to. */
+.rm-theme-sun,
+:root[data-theme="dark"] .rm-theme-moon {
+  display: none;
+}
+:root[data-theme="dark"] .rm-theme-sun {
+  display: block;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -396,7 +486,59 @@
   }
 }
 
+/* Jeweller's price tag hanging off a product window's sill */
+.rm-tag {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: -15px;
+  filter: drop-shadow(0 3px 6px rgb(29 10 14 / 0.22));
+  transition: transform 0.6s var(--ease-soft);
+  transform-origin: 10px 50%;
+}
+.rm-tag-body {
+  display: flex;
+  gap: 0.5em;
+  height: 30px;
+  align-items: center;
+  padding: 0 12px 0 22px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  font-variant-numeric: lining-nums tabular-nums;
+  clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%);
+  position: relative;
+}
+/* the punched hole the thread goes through */
+.rm-tag-body::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 9999px;
+  background: var(--color-line);
+}
+.rm-tag-lg .rm-tag-body {
+  height: 38px;
+  font-size: 17px;
+  padding: 0 16px 0 26px;
+}
+.group:hover .rm-tag {
+  transform: rotate(-3deg);
+}
+.rm-card:focus-visible {
+  outline-offset: 6px;
+}
+
 /* Route loading state */
+.rm-skel-night {
+  background: rgb(251 248 243 / 0.08) !important;
+}
 .rm-skel {
   background: var(--color-sand);
   animation: skel 1.4s ease-in-out infinite alternate;

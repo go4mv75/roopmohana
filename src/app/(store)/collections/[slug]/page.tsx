@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCategory } from "@/lib/catalog";
 import { Listing, type ListingParams } from "@/components/store/listing";
-import { PageHero } from "@/components/store/page-hero";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<ListingParams> };
 
@@ -18,8 +17,13 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   if (!category) notFound();
   return (
     <>
-      <PageHero eyebrow="Collection" title={category.name} description={category.description} />
-      <Listing basePath={`/collections/${slug}`} category={slug} params={await searchParams} />
+      <Listing
+        basePath={`/collections/${slug}`}
+        category={slug}
+        params={await searchParams}
+        title={category.name}
+        description={category.description}
+      />
     </>
   );
 }

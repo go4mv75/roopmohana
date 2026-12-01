@@ -8,7 +8,7 @@ export const metadata = { title: { default: "Dashboard", template: "%s · Roop M
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
   return (
-    <div className="min-h-dvh bg-ivory/60 lg:grid lg:grid-cols-[232px_1fr]">
+    <div className="theme-light min-h-dvh bg-[#f8f4ee] text-ink lg:grid lg:grid-cols-[232px_1fr]">
       <aside className="bg-ink text-paper/80 lg:sticky lg:top-0 lg:h-dvh flex flex-col">
         <div className="px-5 h-16 flex items-center justify-between lg:justify-start border-b border-paper/10">
           <Link href="/admin" className="display text-lg tracking-[0.14em] uppercase text-paper whitespace-nowrap">

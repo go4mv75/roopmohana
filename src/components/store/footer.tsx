@@ -15,7 +15,7 @@ const policies = [
 
 export function Footer({ categories }: { categories: { slug: string; name: string; count: number }[] }) {
   return (
-    <footer className="bg-ink text-paper/80 mt-24">
+    <footer className="theme-light bg-ink text-paper/80 mt-24">
       <div className="container-x py-16 grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="space-y-6 max-w-sm">
           <Logo light />

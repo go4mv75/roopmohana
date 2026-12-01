@@ -36,14 +36,28 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fbf8f3",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbf8f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#120a0c" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
 
+const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("rm-theme");var d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" data-scroll-behavior="smooth" className={`${cormorant.variable} ${manrope.variable} ${tiro.variable}`}>
+    <html
+      lang="en-IN"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+      className={`${cormorant.variable} ${manrope.variable} ${tiro.variable}`}
+    >
+      <head>
+        {/* Runs before first paint so a dark-theme visitor never sees a white flash. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

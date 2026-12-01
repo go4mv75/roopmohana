@@ -67,7 +67,7 @@ export default async function HomePage() {
       </section>
 
       {/* Editorial band */}
-      <section className="mt-28 bg-sindoor-deep text-paper relative overflow-hidden">
+      <section className="theme-light mt-28 bg-sindoor-deep text-paper relative overflow-hidden">
         <Parallax speed={0.25} className="absolute -right-10 -bottom-16 pointer-events-none">
           <div aria-hidden className="font-[family-name:var(--font-deva)] text-[260px] leading-none text-paper/[0.05] select-none">मोहना</div>
         </Parallax>

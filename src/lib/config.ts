@@ -17,6 +17,20 @@ export const store = {
   gstin: process.env.NEXT_PUBLIC_STORE_GSTIN ?? "",
 };
 
+/** What each collection is called at a jeweller's counter, shown beside its English name. */
+export const categoryHindi: Record<string, string> = {
+  all: "आभूषण",
+  rings: "अंगूठी",
+  pendants: "लॉकेट",
+  earrings: "बालियाँ",
+  necklaces: "हार",
+  bracelets: "कंगन",
+  anklets: "पायल",
+  "toe-rings": "बिछिया",
+  kada: "कड़ा",
+  mangalsutra: "मंगलसूत्र",
+};
+
 export function siteUrl(): string {
   const raw =
     process.env.NEXT_PUBLIC_SITE_URL ??

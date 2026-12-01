@@ -16,6 +16,7 @@ export type ProductCard = {
   hoverImage: string | null;
   inStock: boolean;
   category: string | null;
+  weightGrams: string | null;
 };
 
 const cardColumns = {
@@ -27,6 +28,7 @@ const cardColumns = {
   images: products.images,
   stock: products.stock,
   category: categories.name,
+  weightGrams: products.weightGrams,
 };
 
 type CardRow = { images: string[]; stock: number } & Omit<ProductCard, "image" | "hoverImage" | "inStock">;
@@ -47,6 +49,8 @@ async function getCategoriesQuery() {
       description: categories.description,
       image: categories.image,
       count: sql<number>`count(${products.id})::int`,
+      minPrice: sql<number | null>`min(${products.price})::int`,
+      maxPrice: sql<number | null>`max(${products.price})::int`,
       fallbackImage: sql<string | null>`(array_agg(${products.images}->>0 order by ${products.featured} desc, ${products.id}) filter (where ${products.images}->>0 is not null))[1]`,
     })
     .from(categories)

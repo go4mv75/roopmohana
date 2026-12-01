@@ -27,7 +27,7 @@ export function CartDrawer({ freeShippingAbove }: { freeShippingAbove: number })
   return (
     <div className={`fixed inset-0 z-[60] ${drawerOpen ? "" : "pointer-events-none"}`} aria-hidden={!drawerOpen}>
       <div
-        className={`absolute inset-0 bg-ink/40 backdrop-blur-[2px] transition-opacity duration-500 ${drawerOpen ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 bg-night/55 backdrop-blur-[2px] transition-opacity duration-500 ${drawerOpen ? "opacity-100" : "opacity-0"}`}
         onClick={() => setDrawerOpen(false)}
       />
       <aside

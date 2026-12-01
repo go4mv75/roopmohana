@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Heart, Menu, Search, ShoppingBag, User, X, ChevronDown } from "lucide-react";
 import { useCart } from "./cart-store";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 
 type NavCategory = { slug: string; name: string; count: number };
 
@@ -79,6 +80,7 @@ export function Header({ categories, signedIn, isAdmin }: { categories: NavCateg
           </Link>
 
           <div className="flex items-center justify-end gap-0.5 sm:gap-2">
+            <ThemeToggle />
             <IconButton label="Search" onClick={() => setSearchOpen(true)}>
               <Search size={20} strokeWidth={1.5} />
             </IconButton>
@@ -101,7 +103,7 @@ export function Header({ categories, signedIn, isAdmin }: { categories: NavCateg
 
       {/* Mobile menu */}
       <div className={`fixed inset-0 z-[70] lg:hidden ${mobileOpen ? "" : "pointer-events-none"}`}>
-        <div className={`absolute inset-0 bg-ink/40 transition-opacity ${mobileOpen ? "opacity-100" : "opacity-0"}`} onClick={() => setMobileOpen(false)} />
+        <div className={`absolute inset-0 bg-night/55 transition-opacity ${mobileOpen ? "opacity-100" : "opacity-0"}`} onClick={() => setMobileOpen(false)} />
         <aside
           className={`absolute left-0 top-0 h-full w-[86%] max-w-sm bg-paper flex flex-col transition-transform duration-500 ease-[var(--ease-soft)] ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
         >
@@ -174,7 +176,7 @@ function SearchOverlay({ open, onClose }: { open: boolean; onClose: () => void }
   }, [open, onClose]);
   return (
     <div className={`fixed inset-0 z-[80] ${open ? "" : "pointer-events-none"}`}>
-      <div className={`absolute inset-0 bg-ink/40 transition-opacity ${open ? "opacity-100" : "opacity-0"}`} onClick={onClose} />
+      <div className={`absolute inset-0 bg-night/55 transition-opacity ${open ? "opacity-100" : "opacity-0"}`} onClick={onClose} />
       <div className={`absolute inset-x-0 top-0 bg-paper border-b border-line transition-transform duration-500 ease-[var(--ease-soft)] ${open ? "translate-y-0" : "-translate-y-full"}`}>
         <form
           className="container-x flex items-center gap-4 h-24"

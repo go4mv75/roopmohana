@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ShieldCheck, Truck, RotateCcw, Gift } from "lucide-react";
 import { getProduct, getRelated } from "@/lib/catalog";
 import { money } from "@/lib/format";
-import { shipping, siteUrl, store } from "@/lib/config";
+import { categoryHindi, shipping, siteUrl, store } from "@/lib/config";
 import { ProductGrid } from "@/components/store/product-card";
 import { Gallery } from "@/components/store/gallery";
 import { BuyBox } from "@/components/store/buy-box";
@@ -55,42 +54,71 @@ export default async function ProductPage({ params }: Props) {
 
   const waText = encodeURIComponent(`Hi Roop Mohana, I'm interested in "${p.name}" (${siteUrl()}/product/${p.slug})`);
 
+  const hindi = category ? categoryHindi[category.slug] : undefined;
+  const sterling = /925|sterling/i.test(p.material);
+  const freeShip = p.price >= shipping.freeAbove;
+  const facts: [string, string][] = [
+    sterling ? ["92.5%", "pure silver"] : [p.material, "material"],
+    ...(p.weightGrams ? ([[`${p.weightGrams} g`, "approx. weight"]] as [string, string][]) : []),
+    ["1–3 days", "to dispatch"],
+    freeShip ? ["Free", "shipping"] : [money(shipping.flatFee), `shipping, free over ${money(shipping.freeAbove)}`],
+  ];
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <div className="container-x pt-6">
-        <nav className="text-xs text-muted flex gap-2 flex-wrap" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-ink">Home</Link>/
-          <Link href="/shop" className="hover:text-ink">Shop</Link>
-          {category && (
-            <>
-              /<Link href={`/collections/${category.slug}`} className="hover:text-ink">{category.name}</Link>
-            </>
-          )}
-        </nav>
-      </div>
 
-      <section className="container-x grid lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-16 pt-6">
+      <section className="container-x grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-10 lg:gap-16 xl:gap-20 pt-0 sm:pt-8 lg:pt-10">
         <Gallery images={p.images} name={p.name} />
 
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          {category && <p className="eyebrow">{category.name}</p>}
-          <h1 className="display text-4xl sm:text-5xl mt-3">{p.name}</h1>
-          <div className="flex items-baseline gap-3 mt-5">
-            <span className="text-2xl font-semibold">{money(p.price)}</span>
-            {p.compareAtPrice && (
+        <div className="lg:pt-4">
+          <nav className="text-xs text-muted flex gap-2 flex-wrap" aria-label="Breadcrumb">
+            <Link href="/shop" className="hover:text-ink">Shop</Link>
+            {category && (
               <>
-                <span className="text-muted line-through">{money(p.compareAtPrice)}</span>
-                <span className="text-xs font-bold tracking-[0.12em] uppercase text-sindoor">Save {off}%</span>
+                /
+                <Link href={`/collections/${category.slug}`} className="hover:text-ink">
+                  {category.name}
+                </Link>
+                {hindi && (
+                  <span lang="hi" className="font-[family-name:var(--font-deva)] text-sindoor/80 ml-1">
+                    {hindi}
+                  </span>
+                )}
+              </>
+            )}
+          </nav>
+
+          <h1 className="display text-[44px] sm:text-[56px] xl:text-[64px] leading-[0.98] tracking-[-0.02em] mt-4 text-balance">{p.name}</h1>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-6">
+            <span className="text-[34px] sm:text-[38px] font-bold tracking-[-0.02em] tabular-nums leading-none">{money(p.price)}</span>
+            {p.compareAtPrice && off > 0 && (
+              <>
+                <s className="text-muted text-lg tabular-nums">{money(p.compareAtPrice)}</s>
+                <span className="rounded-full bg-sindoor-soft text-sindoor text-[12px] font-bold px-3 py-1">You save {off}%</span>
               </>
             )}
           </div>
-          <p className="text-xs text-muted mt-1">Inclusive of all taxes</p>
+          <p className="text-[13px] text-muted mt-2">Inclusive of all taxes</p>
+
+          {/* The jeweller's slip: the facts a buyer asks for first, in bold */}
+          <dl className="mt-8 grid grid-cols-2 sm:grid-flow-col sm:auto-cols-fr border-y border-line divide-line max-sm:[&>div:nth-child(odd)]:border-r sm:divide-x max-sm:[&>div:nth-child(n+3)]:border-t">
+            {facts.map(([big, small]) => (
+              <div key={small} className="px-4 first:pl-0 sm:first:pl-0 py-4 border-line">
+                <dt className="sr-only">{small}</dt>
+                <dd>
+                  <span className="block display text-[26px] sm:text-[28px] leading-none tabular-nums">{big}</span>
+                  <span className="block mt-1.5 text-[12px] leading-snug text-muted">{small}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
 
           {short.length > 0 && (
-            <div className="mt-6 text-[15px] text-ink-soft leading-relaxed space-y-2">
-              {short.map((s, i) => (
-                <p key={i}>{s}</p>
+            <div className="mt-7 text-[16px] text-ink-soft leading-relaxed space-y-2 max-w-[60ch]">
+              {short.map((t, i) => (
+                <p key={i}>{t}</p>
               ))}
             </div>
           )}
@@ -106,28 +134,21 @@ export default async function ProductPage({ params }: Props) {
             href={`https://wa.me/${store.whatsapp}?text=${waText}`}
             target="_blank"
             rel="noopener"
-            className="mt-4 flex items-center justify-center gap-2 text-[12px] font-semibold tracking-[0.12em] uppercase text-ink-soft hover:text-sindoor py-2"
+            className="mt-4 flex items-center justify-center gap-2 text-[13px] font-semibold text-ink-soft hover:text-sindoor py-2"
           >
-            <WhatsAppIcon size={16} /> Ask about this piece on WhatsApp
+            <WhatsAppIcon size={16} /> Ask us about this piece on WhatsApp
           </a>
 
-          <ul className="grid grid-cols-2 gap-px bg-line border border-line mt-8 text-[13px]">
-            <Perk icon={<ShieldCheck size={18} strokeWidth={1.4} />}>{p.material}</Perk>
-            <Perk icon={<Truck size={18} strokeWidth={1.4} />}>Free shipping over {money(shipping.freeAbove)}</Perk>
-            <Perk icon={<RotateCcw size={18} strokeWidth={1.4} />}>Easy returns on unused pieces</Perk>
-            <Perk icon={<Gift size={18} strokeWidth={1.4} />}>Gift-ready packaging</Perk>
-          </ul>
-
           <div className="mt-8 divide-y divide-line border-y border-line">
-            <Accordion title="Description" open>
+            <Accordion title="The piece" open>
               <div className="prose-rm">
                 {paragraphs.map((t, i) => (
                   <p key={i}>{t}</p>
                 ))}
-                {p.sku && <p className="text-xs text-muted">SKU: {p.sku}</p>}
+                {p.sku && <p className="text-xs text-muted">SKU {p.sku}</p>}
               </div>
             </Accordion>
-            <Accordion title="Material & care">
+            <Accordion title="Silver & care">
               <div className="prose-rm">
                 <p>
                   Crafted in {p.material}
@@ -144,11 +165,11 @@ export default async function ProductPage({ params }: Props) {
               <div className="prose-rm">
                 <p>
                   Dispatched within 1–3 business days; delivered across India in 3–7 business days. Free shipping on prepaid orders
-                  above {money(shipping.freeAbove)}.
+                  above {money(shipping.freeAbove)}. Every order comes gift-ready.
                 </p>
                 <p>
                   Unused pieces in original packaging can be returned or exchanged. See our{" "}
-                  <Link href="/policies/returns" className="underline">returns policy</Link>.
+                  <Link href="/policies/returns" className="underline underline-offset-4">returns policy</Link>.
                 </p>
               </div>
             </Accordion>
@@ -158,8 +179,7 @@ export default async function ProductPage({ params }: Props) {
 
       {related.length > 0 && (
         <section className="container-x pt-28">
-          <p className="eyebrow">You may also love</p>
-          <h2 className="display text-4xl sm:text-5xl mt-3 mb-10">Complete the look</h2>
+          <h2 className="display text-4xl sm:text-5xl mb-12">Wear it with</h2>
           <ProductGrid items={related} />
         </section>
       )}
@@ -167,21 +187,12 @@ export default async function ProductPage({ params }: Props) {
   );
 }
 
-function Perk({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <li className="bg-paper flex items-center gap-3 p-4">
-      <span className="text-sindoor shrink-0">{icon}</span>
-      {children}
-    </li>
-  );
-}
-
 function Accordion({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
   return (
     <details className="group py-1" open={open}>
-      <summary className="flex justify-between items-center py-4 cursor-pointer list-none text-[12px] font-semibold tracking-[0.16em] uppercase">
+      <summary className="flex justify-between items-center py-4 cursor-pointer list-none display text-[22px]">
         {title}
-        <span className="text-lg leading-none group-open:rotate-45 transition-transform">+</span>
+        <span aria-hidden className="font-sans text-xl leading-none text-muted group-open:rotate-45 transition-transform">+</span>
       </summary>
       <div className="pb-4 text-[15px]">{children}</div>
     </details>

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
+import { Mandala } from "./mandala";
 
 type HeroCategory = { slug: string; name: string; count: number; image: string | null };
 
@@ -363,7 +364,7 @@ export function HomeHero({ categories }: { categories: HeroCategory[] }) {
         </div>
 
         {/* Ivory veil — guarantees a clean page behind chapter III */}
-        <div data-veil aria-hidden className="absolute inset-0 z-[25] bg-ivory opacity-0 pointer-events-none" />
+        <div data-veil aria-hidden className="rm-themed absolute inset-0 z-[25] bg-ivory opacity-0 pointer-events-none" />
 
         {/* Chapter I */}
         <div data-chapter className="absolute z-30 inset-x-0 top-[5%] lg:top-1/2 lg:-translate-y-1/2 pointer-events-none">
@@ -418,7 +419,7 @@ export function HomeHero({ categories }: { categories: HeroCategory[] }) {
         </div>
 
         {/* Chapter III — inside the window */}
-        <div data-chapter inert className="absolute z-30 inset-0 flex flex-col justify-center text-ink opacity-0 pointer-events-auto">
+        <div data-chapter inert className="rm-themed absolute z-30 inset-0 flex flex-col justify-center text-ink opacity-0 pointer-events-auto">
           <div className="container-x text-center">
             <p className="eyebrow">Step inside</p>
             <h2 className="display text-[40px] sm:text-[56px] lg:text-[76px] mt-3 lg:mt-4">
@@ -428,14 +429,14 @@ export function HomeHero({ categories }: { categories: HeroCategory[] }) {
               <div className="flex w-max mx-auto gap-3 sm:gap-4">
               {categories.map((c) => (
                 <Link key={c.slug} data-cat href={`/collections/${c.slug}`} className="group snap-start shrink-0 w-[112px] sm:w-[124px] lg:w-[120px] xl:w-[128px]">
-                  <div className="relative aspect-[3/4] arch overflow-hidden bg-sand border border-line">
+                  <div className="relative aspect-[3/4] arch overflow-hidden bg-well">
                     {c.image && (
                       <Image
                         src={c.image}
                         alt={c.name}
                         fill
                         sizes="170px"
-                        className="object-cover transition-transform duration-[1200ms] ease-[var(--ease-soft)] group-hover:scale-[1.06]"
+                        className="object-cover mix-blend-multiply transition-transform duration-[1200ms] ease-[var(--ease-soft)] group-hover:scale-[1.06]"
                       />
                     )}
                   </div>
@@ -483,34 +484,5 @@ function Jhumka({ side }: { side: "left" | "right" }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function Mandala() {
-  const petals = Array.from({ length: 24 }, (_, i) => i * 15);
-  const lotus = Array.from({ length: 12 }, (_, i) => i * 30);
-  const dots = Array.from({ length: 72 }, (_, i) => i * 5);
-  return (
-    <g fill="none" stroke="currentColor" strokeWidth={0.32}>
-      <circle r={98} />
-      <circle r={94} strokeDasharray="0.6 2.2" />
-      <circle r={86} />
-      <circle r={58} />
-      <circle r={40} />
-      <circle r={22} />
-      <circle r={12} strokeDasharray="1 1.4" />
-      {petals.map((a) => (
-        <ellipse key={a} cx={0} cy={-72} rx={5.5} ry={14} transform={`rotate(${a})`} />
-      ))}
-      {lotus.map((a) => (
-        <path key={a} d="M0 -40 C 10 -46, 12 -54, 0 -58 C -12 -54, -10 -46, 0 -40 Z" transform={`rotate(${a})`} />
-      ))}
-      {lotus.map((a) => (
-        <path key={`s${a}`} d="M0 -22 L 6 -31 L0 -40 L -6 -31 Z" transform={`rotate(${a + 15})`} />
-      ))}
-      {dots.map((a) => (
-        <circle key={a} cx={0} cy={-90} r={0.7} transform={`rotate(${a})`} fill="currentColor" stroke="none" />
-      ))}
-    </g>
   );
 }
