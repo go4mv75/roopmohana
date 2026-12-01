@@ -15,7 +15,7 @@ export function ProductCard({ p, priority = false, showcase = false }: { p: Card
     <article className={`group relative flex flex-col ${showcase ? "col-span-2 md:row-span-2" : ""}`}>
       <Link href={`/product/${p.slug}`} className="flex flex-col flex-1 rm-card">
         <div className={`relative ${showcase ? "aspect-[4/5] sm:aspect-[5/4] md:aspect-auto md:flex-1 md:min-h-[520px]" : "aspect-[4/5]"}`}>
-          <div className="absolute inset-0 arch overflow-hidden bg-well">
+          <div className={`absolute inset-0 arch overflow-hidden bg-well ${p.inStock ? "" : "rm-soldout"}`}>
             {p.image && (
               <Image
                 src={p.image}
@@ -37,16 +37,12 @@ export function ProductCard({ p, priority = false, showcase = false }: { p: Card
                 className="object-cover mix-blend-multiply opacity-0 transition-opacity duration-700 group-hover:opacity-100"
               />
             )}
-            {!p.inStock && (
-              <span className="absolute inset-x-0 bottom-0 py-2 text-center bg-night/75 text-[#fbf8f3] text-[10px] font-bold tracking-[0.2em] uppercase">
-                Sold out · can be made to order
-              </span>
-            )}
           </div>
 
           <span className={`rm-tag ${showcase ? "rm-tag-lg" : ""}`}>
             <span className="rm-tag-body">
-              <span className="tabular-nums">{money(p.price)}</span>
+              <span className={`tabular-nums ${p.inStock ? "" : "text-muted line-through decoration-1"}`}>{money(p.price)}</span>
+              {!p.inStock && <span className="text-sindoor text-[0.78em] tracking-[0.04em]">Sold out</span>}
               {p.compareAtPrice && p.inStock && off > 0 && (
                 <>
                   <s className="text-muted font-medium text-[0.8em] tabular-nums">{money(p.compareAtPrice)}</s>

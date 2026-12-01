@@ -150,6 +150,11 @@
 }
 
 @layer components {
+  /* A sold-out piece: the window dims a little; the tag says why. */
+  .rm-soldout img {
+    opacity: 0.55;
+    filter: grayscale(0.6);
+  }
   .eyebrow {
     @apply text-[11px] font-semibold tracking-[0.22em] uppercase text-muted;
   }

@@ -168,6 +168,51 @@ export async function getRelated(productId: number, categoryId: number | null, l
   return rows.map(toCard);
 }
 
+/**
+ * What a jeweller would bring out next: which collections are traditionally worn with which.
+ * Earlier entries are offered first; any other collection can still fill the row.
+ */
+const PAIRS: Record<string, string[]> = {
+  anklets: ["toe-rings", "bracelets", "earrings", "rings"],
+  "toe-rings": ["anklets", "rings", "bracelets"],
+  earrings: ["necklaces", "pendants", "rings", "bracelets"],
+  necklaces: ["earrings", "rings", "bracelets"],
+  pendants: ["earrings", "rings", "bracelets"],
+  rings: ["bracelets", "earrings", "kada", "pendants"],
+  bracelets: ["rings", "earrings", "pendants"],
+  kada: ["rings", "earrings", "bracelets"],
+  mangalsutra: ["earrings", "toe-rings", "rings", "anklets"],
+};
+
+/** Pieces from other collections to wear with this one: one per collection, best pairing first, in stock only. */
+export async function getPairings(productId: number, categorySlug: string | null, limit = 4) {
+  const db = await getDb();
+  const rows = await db
+    .select({ ...cardColumns, categorySlug: categories.slug })
+    .from(products)
+    .leftJoin(categories, eq(products.categoryId, categories.id))
+    .where(
+      and(
+        eq(products.active, true),
+        ne(products.id, productId),
+        sql`${products.stock} > 0`,
+        categorySlug ? sql`${categories.slug} is distinct from ${categorySlug}` : undefined,
+      ),
+    )
+    .orderBy(sql`random()`)
+    .limit(60);
+
+  const firstPerCategory = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) if (r.categorySlug && !firstPerCategory.has(r.categorySlug)) firstPerCategory.set(r.categorySlug, r);
+  const preferred = (categorySlug && PAIRS[categorySlug]) || [];
+  const order = [...preferred, ...[...firstPerCategory.keys()].filter((k) => !preferred.includes(k))];
+  return order
+    .map((slug) => firstPerCategory.get(slug))
+    .filter((r): r is (typeof rows)[number] => Boolean(r))
+    .slice(0, limit)
+    .map(({ categorySlug, ...r }) => (void categorySlug, toCard(r)));
+}
+
 export async function getCardsByIds(ids: number[]) {
   if (!ids.length) return [];
   const db = await getDb();

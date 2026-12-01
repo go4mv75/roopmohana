@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProduct, getRelated } from "@/lib/catalog";
+import { getPairings, getProduct, getRelated } from "@/lib/catalog";
 import { money } from "@/lib/format";
 import { categoryHindi, shipping, siteUrl, store } from "@/lib/config";
 import { ProductGrid } from "@/components/store/product-card";
@@ -29,7 +29,7 @@ export default async function ProductPage({ params }: Props) {
   const row = await getProduct(slug);
   if (!row) notFound();
   const { product: p, category } = row;
-  const related = await getRelated(p.id, p.categoryId);
+  const [pairings, related] = await Promise.all([getPairings(p.id, category?.slug ?? null), getRelated(p.id, p.categoryId)]);
   const paragraphs = (p.description || p.shortDescription || "").split(/\n{2,}/).filter(Boolean);
   const short = (p.shortDescription ?? "").split(/\n{2,}/).filter(Boolean);
   const off = p.compareAtPrice ? Math.round((1 - p.price / p.compareAtPrice) * 100) : 0;
@@ -177,9 +177,34 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </section>
 
-      {related.length > 0 && (
+      {pairings.length > 0 && (
         <section className="container-x pt-28">
-          <h2 className="display text-4xl sm:text-5xl mb-12">Wear it with</h2>
+          <h2 className="display text-4xl sm:text-5xl">Wear it with</h2>
+          <p className="mt-3 mb-12 text-[16px] text-ink-soft max-w-xl">
+            Pieces from our other collections that sit well beside {pairingNoun(category?.slug ?? "")}.
+          </p>
+          <ProductGrid items={pairings} />
+        </section>
+      )}
+
+      {related.length > 0 && category && (
+        <section className="container-x pt-28">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 mb-12">
+            <div>
+              <h2 className="display text-4xl sm:text-5xl">Still deciding?</h2>
+              <p className="mt-3 text-[16px] text-ink-soft">
+                More from our {category.name.toLowerCase()}
+                {categoryHindi[category.slug] && (
+                  <span lang="hi" className="font-[family-name:var(--font-deva)] text-sindoor ml-2">
+                    {categoryHindi[category.slug]}
+                  </span>
+                )}
+              </p>
+            </div>
+            <Link href={`/collections/${category.slug}`} className="btn-outline">
+              See all {category.name.toLowerCase()}
+            </Link>
+          </div>
           <ProductGrid items={related} />
         </section>
       )}
@@ -197,4 +222,20 @@ function Accordion({ title, open, children }: { title: string; open?: boolean; c
       <div className="pb-4 text-[15px]">{children}</div>
     </details>
   );
+}
+
+/** "your payal", "these earrings": how the pairing line names the piece being viewed. */
+function pairingNoun(slug: string) {
+  const noun: Record<string, string> = {
+    rings: "this ring",
+    pendants: "this pendant",
+    earrings: "these earrings",
+    necklaces: "this necklace",
+    bracelets: "this bracelet",
+    anklets: "your payal",
+    "toe-rings": "your bichiya",
+    kada: "this kada",
+    mangalsutra: "your mangalsutra",
+  };
+  return noun[slug] ?? "this piece";
 }
